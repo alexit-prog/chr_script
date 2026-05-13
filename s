@@ -3,25 +3,28 @@ set -e
 
 echo "=== MikroTik CHR 7.20.8 installer ==="
 
-# Скачать образ
-echo "[1/4] Скачиваем образ..."
-wget -q https://download.mikrotik.com/routeros/7.20.8/chr-7.20.8.img.zip -O /tmp/chr.zip
+echo "[1/6] apt update..."
+apt update -q
 
-# Распаковать
-echo "[2/4] Распаковываем..."
-unzip -o /tmp/chr.zip -d /tmp/
-CHR_IMG=$(ls /tmp/chr-*.img)
+echo "[2/6] Устанавливаем unzip..."
+apt install -y unzip
 
-# Определить диск автоматически
+echo "[3/6] Скачиваем образ..."
+cd /tmp
+wget https://download.mikrotik.com/routeros/7.20.8/chr-7.20.8.img.zip
+
+echo "[4/6] Распаковываем..."
+unzip -o chr-7.20.8.img.zip
+
+echo "[5/6] Определяем диск..."
+fdisk -l
 DISK=$(lsblk -d -o NAME,TYPE | grep disk | awk '{print $1}' | head -1)
-echo "[3/4] Записываем на /dev/$DISK..."
-echo "ВНИМАНИЕ: все данные на /dev/$DISK будут уничтожены!"
+echo "Диск: /dev/$DISK"
 sleep 5
 
-dd if=$CHR_IMG of=/dev/$DISK bs=4M status=progress
+echo "[6/6] Записываем образ..."
+dd if=/tmp/chr-7.20.8.img of=/dev/$DISK bs=4M oflag=sync status=progress
 
-# Синхронизировать
-sync
-echo "[4/4] Готово! Перезагружаем..."
-sleep 2
-reboot
+echo "Перезагружаем..."
+echo 1 > /proc/sys/kernel/sysrq
+echo b > /proc/sysrq-trigger
